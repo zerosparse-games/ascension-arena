@@ -1,0 +1,12 @@
+{
+  "name": "ascension-arena",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mobile 3D arena fighter with flight and ascension levels (three.js, no build step)",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes http-server -p 8080 -c-1 .",
+    "bbmodel": "node tools/generate-bbmodel.mjs"
+  },
+  "license": "MIT"
+}

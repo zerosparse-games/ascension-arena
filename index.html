@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="description" content="Ascension Arena – a free 3D arena fighting game for mobile browsers. Fly, ascend and fire energy beams.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <title>Ascension Arena</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="loading">Loading arena…</div>
+
+  <!-- HUD -->
+  <div id="hud" class="hidden">
+    <div class="plate p1">
+      <div class="row"><span class="name">YOU</span><span class="lvl" id="p1-lvl">BASE</span></div>
+      <div class="hp"><div class="hp-lag" id="p1-hplag"></div><div class="hp-fill" id="p1-hp"></div></div>
+      <div class="ki"><div class="ki-fill" id="p1-ki"></div><div class="ki-ticks"></div></div>
+      <div class="row small"><span class="rounds" id="p1-rounds"></span><span id="p1-alt">ALT 0m</span></div>
+    </div>
+    <div class="timer" id="timer">99</div>
+    <div class="plate p2">
+      <div class="row"><span class="lvl" id="p2-lvl">BASE</span><span class="name">RIVAL</span></div>
+      <div class="hp"><div class="hp-lag" id="p2-hplag"></div><div class="hp-fill" id="p2-hp"></div></div>
+      <div class="ki"><div class="ki-fill" id="p2-ki"></div><div class="ki-ticks"></div></div>
+      <div class="row small"><span></span><span class="rounds" id="p2-rounds"></span></div>
+    </div>
+  </div>
+
+  <div id="banner"></div>
+  <div id="toast"></div>
+  <div id="flash"></div>
+
+  <!-- Touch controls -->
+  <div id="controls" class="hidden">
+    <div id="stick-zone"></div>
+    <div id="stick-base"><div id="stick-knob"></div></div>
+    <div class="cluster">
+      <button data-btn="attack" class="b-attack">ATK</button>
+      <button data-btn="blast" class="b-blast">KI</button>
+      <button data-btn="dash" class="b-dash">DASH</button>
+      <button data-btn="guard" class="b-guard">GUARD</button>
+      <button data-btn="super" class="b-super">SUPER</button>
+      <button data-btn="charge" class="b-charge">CHARGE</button>
+      <button data-btn="transform" class="b-transform">ASCEND</button>
+      <button data-btn="up" class="b-up" aria-label="Fly up">▲</button>
+      <button data-btn="down" class="b-down" aria-label="Fly down">▼</button>
+    </div>
+  </div>
+  <button id="pause-btn" aria-label="Pause">II</button>
+
+  <!-- Menu (shown over a CPU-vs-CPU demo fight) -->
+  <div id="menu" class="overlay open">
+    <div class="panel">
+      <h1>ASCENSION<span>ARENA</span></h1>
+      <p class="tag">Fly. Fight. Ascend.</p>
+      <p class="pick">Choose difficulty</p>
+      <div class="diff">
+        <button data-diff="easy">EASY</button>
+        <button data-diff="normal" class="primary">NORMAL</button>
+        <button data-diff="hard">HARD</button>
+      </div>
+      <button id="btn-howto" class="link">How to play</button>
+      <div id="howto">
+        <table>
+          <tr><th></th><th>Touch</th><th>Keyboard</th></tr>
+          <tr><td>Move (locked on)</td><td>Left stick</td><td>W A S D</td></tr>
+          <tr><td>Fly up / down</td><td>▲ / ▼</td><td>Space / C</td></tr>
+          <tr><td>Melee combo (rushes if far)</td><td>ATK ×5</td><td>J</td></tr>
+          <tr><td>Ki blast</td><td>KI</td><td>K</td></tr>
+          <tr><td>Dash · Vanish when hit (25 ki)</td><td>DASH</td><td>L / Shift</td></tr>
+          <tr><td>Guard (hold)</td><td>GUARD</td><td>H</td></tr>
+          <tr><td>Charge ki (hold)</td><td>CHARGE</td><td>U</td></tr>
+          <tr><td>Ascend a level (50 ki)</td><td>ASCEND</td><td>O</td></tr>
+          <tr><td>Super beam (40 ki)</td><td>SUPER</td><td>I</td></tr>
+        </table>
+        <p>Each ascension level (up to III) makes you faster and hits harder, but slowly drains ki. Run out and you drop a level.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause" class="overlay">
+    <div class="panel small">
+      <h2>PAUSED</h2>
+      <button id="btn-resume" class="primary">RESUME</button>
+      <button id="btn-quit">QUIT</button>
+    </div>
+  </div>
+
+  <div id="result" class="overlay">
+    <div class="panel small">
+      <h2 id="result-title">VICTORY</h2>
+      <p id="result-sub"></p>
+      <button id="btn-rematch" class="primary">REMATCH</button>
+      <button id="btn-menu">MENU</button>
+    </div>
+  </div>
+
+  <div id="rotate-hint"><div>↻</div>Rotate your phone to landscape</div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
