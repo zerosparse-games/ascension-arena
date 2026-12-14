@@ -204,7 +204,7 @@ export class KiBlast {
     const to = tmpA.subVectors(tc, this.pos);
     const d = to.length();
     if (!this.missed && d < 0.95) {
-      const r = this.target.receiveHit({ dmg: 30 * this.owner.dmgMult, stun: 0.25, from: this.owner, kind: 'blast', push: 2.5 });
+      const r = this.target.receiveHit({ dmg: 30, stun: 0.25, from: this.owner, kind: 'blast', push: 2.5 });
       if (r === 'miss') this.missed = true;
       else return this.explode();
     }
@@ -284,12 +284,12 @@ export class Beam {
     const along = rel.dot(this.dir);
     if (along > 0 && along < this.len) {
       const perp = rel.addScaledVector(this.dir, -along).length();
-      if (perp < 1.5 && target.state !== 'ko' && target.invuln <= 0 && target.state !== 'transform') {
+      if (perp < 1.5 && target.state !== 'ko' && target.invuln <= 0) {
         drawLen = Math.max(0.5, along - 0.6);
         this.tick -= dt;
         if (this.tick <= 0) {
           this.tick = 0.1;
-          target.receiveHit({ dmg: 15 * o.dmgMult, stun: 0.3, from: o, kind: 'beam', push: 5 });
+          target.receiveHit({ dmg: 15, stun: 0.3, from: o, kind: 'beam', push: 5 });
         }
         this.hitT = 0.25;
         target.vel.addScaledVector(this.dir, 30 * dt);
@@ -326,7 +326,7 @@ export class Beam {
 
     if (!this.finalDone && this.t >= this.dur - 0.06 && this.hitT > 0) {
       this.finalDone = true;
-      target.receiveHit({ dmg: 55 * o.dmgMult, knock: true, from: o, kind: 'beam', push: 6 });
+      target.receiveHit({ dmg: 55, knock: true, from: o, kind: 'beam', push: 6 });
       g.fx.shockwave(tmpB.copy(target.chest), this.color, 5);
     }
   }

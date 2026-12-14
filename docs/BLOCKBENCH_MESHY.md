@@ -21,7 +21,7 @@ The character faces **+Z** (south in Blockbench). `_l` is the character's left s
 1. Install [Blockbench](https://www.blockbench.net) (desktop or web).
 2. **File → Open Model** → `models/mannequin.bbmodel`.
    You get a blocky mannequin, about 1.8 m tall (29 Blockbench units), with all the bones already in place.
-3. Switch to the **Animate** tab to preview every pose the game uses: `idle`, `run`, `fly`, `punch_l`, `kick_r`, `beam_fire`, `transform` and the rest.
+3. Switch to the **Animate** tab to preview every pose the game uses: `idle`, `run`, `jump`, `punch_l`, `kick_r`, `beam_fire`, `guard` and the rest.
 
 ## 2. Generate parts with Meshy
 
@@ -63,5 +63,5 @@ You can also test a model without editing the config: `index.html?model=assets/f
 ### Tips
 
 - Keep each piece under about 5k triangles so phones stay at 60 fps. Meshy's *low poly* option and Blockbench's mesh tools both help.
-- The glowing seam lines of the ascended forms only exist on the built-in mannequin. Custom models still get the aura, sparks and shockwaves.
+- Custom models share the same layer jumps and landing effects as the built-in mannequin.
 - Add `?procedural` to the URL to compare against the built-in mannequin.

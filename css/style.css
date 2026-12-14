@@ -40,7 +40,10 @@ body.ready #loading { opacity: 0; pointer-events: none; }
 .plate .row { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; letter-spacing: 1px; text-shadow: 0 1px 3px #000a; }
 .plate .row.small { font-size: 10px; color: var(--muted); margin-top: 3px; }
 .plate .name { font-size: 15px; font-style: italic; }
-.plate .lvl { font-size: 11px; color: var(--muted); }
+.plate .lvl, #p1-alt {
+  padding: 2px 6px; border-radius: 4px; background: #102037db;
+  color: #fff; font-size: 11px; text-shadow: none;
+}
 .hp, .ki { position: relative; overflow: hidden; border-radius: 3px; background: #0009; border: 1px solid #fff3; }
 .hp { height: 14px; margin-top: 3px; transform: skewX(-18deg); }
 .ki { height: 8px; margin-top: 3px; transform: skewX(-18deg); width: 85%; }
@@ -114,10 +117,14 @@ body.ready #loading { opacity: 0; pointer-events: none; }
 .b-guard  { width: 58px; height: 58px; right: 112px; bottom: 100px; }
 .b-super  { width: 58px; height: 58px; right: 206px; bottom: 22px; font-size: 10px !important; opacity: .55; }
 .b-charge { width: 58px; height: 58px; right: 196px; bottom: 96px; font-size: 10px !important; }
-.b-transform { width: 60px; height: 60px; right: 140px; bottom: 166px; font-size: 10px !important; opacity: .55; }
-.b-up     { width: 54px; height: 54px; right: 24px; bottom: 214px; font-size: 18px !important; }
-.b-down   { width: 54px; height: 54px; right: 84px; bottom: 232px; font-size: 18px !important; }
-.b-super.ready, .b-transform.ready { opacity: 1; border-color: var(--gold) !important; box-shadow: 0 0 14px #ffc61a99; animation: pulse 1s infinite; }
+.cluster .b-up, .cluster .b-down {
+  width: 84px; height: 54px; bottom: 178px; border-radius: 14px; font-size: 12px;
+  background: #125991df; border-color: #8fe9ff;
+}
+.cluster .b-up { right: 110px; }
+.cluster .b-down { right: 205px; }
+.cluster button:disabled { opacity: .4; }
+.b-super.ready { opacity: 1; border-color: var(--gold) !important; box-shadow: 0 0 14px #ffc61a99; animation: pulse 1s infinite; }
 @keyframes pulse { 50% { box-shadow: 0 0 22px #ffc61a; } }
 
 #pause-btn {

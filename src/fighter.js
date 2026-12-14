@@ -4,19 +4,16 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { JOINTS } from './rig.js';
 import { POSES, POSE_SPEED } from './poses.js';
 
-export const LEVEL_NAMES = ['BASE', 'ASCENDED I', 'ASCENDED II', 'ASCENDED III'];
-export const MAX_LEVEL = 3;
+import { LAYERS, STEP, LIMIT } from './arena.js';
 
 export const PALETTES = {
   hero: {
     body: 0xd8d8da, line: 0x141414, tint: 0xffffff,
     aura: [0xcfe8ff, 0xffc61a, 0xffe14a, 0x3ccfff],
-    glow: [0x000000, 0xffa200, 0xffd23a, 0x1ec8ff],
   },
   rival: {
     body: 0x3c3e46, line: 0x8a1414, tint: 0x4a4d55,
     aura: [0xffa0a0, 0xff3b3b, 0xff2a7a, 0xb44cff],
-    glow: [0x000000, 0xff2a2a, 0xff1f6e, 0xa040ff],
   },
 };
 
@@ -29,7 +26,6 @@ const COMBO = [
   { pose: 'smash', dur: 0.55, hitAt: 0.24, dmg: 90, knock: true },
 ];
 
-const KI_TRANSFORM = 50;
 const KI_SUPER = 40;
 const KI_VANISH = 25;
 const KI_BLAST = 5;
@@ -251,7 +247,7 @@ export class Fighter {
     this.yaw = yaw;
     this.hp = this.maxHp;
     this.ki = 30;
-    this.flying = false;
+    this.jump = null;
     this.grounded = true;
     this.invuln = 0;
     this.dashCd = 0;
@@ -259,7 +255,7 @@ export class Fighter {
     this.hitCounter = 0;
     this.auraLevel = 0;
     this.animTime = Math.random() * 10;
-    this.setLevel(0);
+    this.level = 0;
     this.enter('free');
     this.pose = 'idle';
   }
@@ -271,13 +267,16 @@ export class Fighter {
 
   auraColor() { return this.palette.aura[this.level]; }
 
-  setLevel(l) {
-    this.level = clamp(l, 0, MAX_LEVEL);
-    this.speedMult = 1 + this.level * 0.18;
-    this.dmgMult = 1 + this.level * 0.25;
-    this.lineMat.emissive.setHex(this.palette.glow[this.level]);
-    this.lineMat.emissiveIntensity = this.level ? 2.4 : 0;
-    this.root.scale.setScalar(1 + this.level * 0.025);
+  changeLayer(direction, chase = false) {
+    const target = this.level + direction;
+    if (!this.grounded || this.jump || target < 0 || target >= LAYERS.length) return false;
+    this.jump = { target, elapsed: 0, chase, attack: false };
+    this.grounded = false;
+    this.vel.y = 0;
+    this.game.fx.shockwave(this.pos, this.auraColor(), 2);
+    this.game.sfx.dash();
+    this.enter('jump');
+    return true;
   }
 
   enter(state, dur = 0) {
@@ -308,18 +307,7 @@ export class Fighter {
     if (tmpB.lengthSq() > 1e-4) this.fwd.copy(tmpB.normalize());
     this.right.set(-this.fwd.z, 0, this.fwd.x);
 
-    // Ki: slow passive regen; ascended forms slowly drain it.
-    if (this.state !== 'ko') {
-      this.ki = Math.min(100, this.ki + 1.6 * dt);
-      if (this.level > 0 && !['charge', 'transform'].includes(this.state)) {
-        this.ki -= 1.3 * this.level * dt;
-        if (this.ki <= 0) {
-          this.ki = 0;
-          this.setLevel(this.level - 1);
-          g.onLevelChange(this, false);
-        }
-      }
-    }
+    if (this.state !== 'ko') this.ki = Math.min(100, this.ki + 1.6 * dt);
 
     const P = inp.pressed, H = inp.held;
     if ((this.state === 'hitstun' || this.state === 'knock') && P.dash && this.ki >= KI_VANISH) this.vanish();
@@ -334,8 +322,8 @@ export class Fighter {
         else if (this.stateTime > 0.22) this.enter('free');
         break;
       case 'dash':
-        this.vel.copy(this.dashDir).multiplyScalar(34 * this.speedMult);
-        this.setPose(this.flying ? 'fly' : 'rush');
+        this.vel.copy(this.dashDir).multiplyScalar(34);
+        this.setPose('rush');
         this.afterimage();
         if (this.stateTime > 0.22) { this.vel.multiplyScalar(0.35); this.enter('free'); }
         break;
@@ -350,17 +338,11 @@ export class Fighter {
         this.setPose('guard');
         if (!H.guard) this.enter('free');
         break;
-      case 'transform':
-        this.damp(dt, 10);
-        this.setPose('transform');
-        if (!this.transformDone && this.stateTime >= 0.7) {
-          this.transformDone = true;
-          this.ki = Math.max(0, this.ki - KI_TRANSFORM);
-          this.setLevel(this.level + 1);
-          this.hp = Math.min(this.maxHp, this.hp + 40);
-          g.onLevelChange(this, true);
-        }
-        if (this.stateTime >= 1.25) this.enter('free');
+      case 'jump':
+        this.jump.attack ||= !!P.attack;
+        this.moveInput(dt, inp, .85);
+        this.setPose('jump');
+        this.afterimage();
         break;
       case 'beamCharge': {
         this.damp(dt, 10);
@@ -390,7 +372,6 @@ export class Fighter {
         this.vel.multiplyScalar(Math.exp(-1.7 * dt));
         this.setPose('tumble');
         if (this.stateTime >= 0.8) {
-          this.flying = this.pos.y > 0.4;
           this.enter('free');
         }
         break;
@@ -400,31 +381,28 @@ export class Fighter {
         break;
       case 'win':
         this.damp(dt, 6);
-        this.setPose(this.flying ? 'hover' : 'win');
-        if (this.flying && !H.down) this.vel.y = -4; // drift down to land
+        this.setPose('win');
         break;
     }
 
-    this.integrate(dt, H);
+    this.integrate(dt);
     this.updateVisuals(dt);
   }
 
   updateFree(dt, inp) {
     const P = inp.pressed, H = inp.held;
     const g = this.game;
-    if (P.transform && this.ki >= KI_TRANSFORM && this.level < MAX_LEVEL) {
-      this.transformDone = false;
-      g.sfx.transform();
-      return this.enter('transform');
+    if (P.up || P.down) {
+      if (this.changeLayer(P.up ? 1 : -1)) return;
+      if (this === g.p1 && this.grounded) g.toast(P.up ? 'Highest layer' : 'Already on baseplate');
     }
-    if (P.transform && this.level >= MAX_LEVEL && this === g.p1) g.toast('Max ascension reached');
-    else if (P.transform && this === g.p1) g.toast(`Need ${KI_TRANSFORM} ki to ascend`);
     if (P.super) {
       if (this.ki >= KI_SUPER) { this.ki -= KI_SUPER; g.sfx.charge(); return this.enter('beamCharge'); }
       if (this === g.p1) g.toast(`Need ${KI_SUPER} ki for SUPER`);
     }
     if (P.attack) {
-      if (this.dist > 2.6) { this.flying = this.flying || this.opponent.pos.y > 0.5 || !this.grounded; g.sfx.dash(); return this.enter('rush'); }
+      if (this.level !== this.opponent.level && this.changeLayer(Math.sign(this.opponent.level - this.level), true)) return;
+      if (this.dist > 2.6) { g.sfx.dash(); return this.enter('rush'); }
       return this.startCombo(0);
     }
     if (P.blast && this.ki >= KI_BLAST && this.blastCd <= 0) return this.fireBlast();
@@ -434,42 +412,30 @@ export class Fighter {
     if (H.guard) return this.enter('guard');
 
     this.moveInput(dt, inp, 1);
-    if (H.up && !this.flying) {
-      this.flying = true;
-      this.vel.y = Math.max(this.vel.y, 10);
-      if (this.grounded) g.fx.dust(this.pos, 0.6);
-    }
-
     const hs = Math.hypot(this.vel.x, this.vel.z);
-    if (this.flying || !this.grounded) this.setPose(hs > 6 || Math.abs(this.vel.y) > 7 ? 'fly' : 'hover');
+    if (!this.grounded) this.setPose('hover');
     else this.setPose(hs > 1.5 ? 'run' : 'idle');
   }
 
   moveInput(dt, inp, scale) {
-    const H = inp.held;
-    const spd = (this.flying ? 14 : 10) * this.speedMult * scale;
+    const spd = 10 * scale;
     let my = inp.my;
     if (this.dist < 1.6 && my > 0) my = 0;
     const tx = (this.fwd.x * my + this.right.x * inp.mx) * spd;
     const tz = (this.fwd.z * my + this.right.z * inp.mx) * spd;
-    const k = 1 - Math.exp(-(this.flying ? 6 : 12) * dt);
+    const k = 1 - Math.exp(-12 * dt);
     this.vel.x += (tx - this.vel.x) * k;
     this.vel.z += (tz - this.vel.z) * k;
-    if (this.flying) {
-      const vy = H.up ? 12 * this.speedMult : H.down ? -12 * this.speedMult : 0;
-      this.vel.y += (vy - this.vel.y) * (1 - Math.exp(-6 * dt));
-    }
   }
 
   damp(dt, k) {
     const d = Math.exp(-k * dt);
     this.vel.x *= d; this.vel.z *= d;
-    if (this.flying) this.vel.y *= d;
   }
 
   updateRush(dt) {
-    this.vel.copy(this.dir3).multiplyScalar(36 * this.speedMult);
-    if (!this.flying) this.vel.y = Math.max(0, this.vel.y);
+    if (this.level !== this.opponent.level && this.changeLayer(Math.sign(this.opponent.level - this.level), true)) return;
+    this.vel.copy(this.fwd).multiplyScalar(36);
     this.setPose('rush');
     this.afterimage();
     if (this.dist < 1.9) this.startCombo(0);
@@ -482,19 +448,18 @@ export class Fighter {
     this.queued = false;
     this.hitDone = false;
     this.setPose(COMBO[i].pose);
-    if (this.opponent.pos.y > 0.5 && !this.flying) this.flying = true;
   }
 
   updateCombo(dt, inp) {
     const c = COMBO[this.combo];
     const vy = this.vel.y;
     this.vel.copy(this.dir3).multiplyScalar(clamp((this.dist - 1.3) * 8, -4, 14));
-    if (!this.flying) this.vel.y = vy;
+    this.vel.y = vy;
     if (inp.pressed.attack && this.stateTime > 0.06) this.queued = true;
     if (!this.hitDone && this.stateTime >= c.hitAt) {
       this.hitDone = true;
       if (this.dist < 2.4) {
-        this.opponent.receiveHit({ dmg: c.dmg * this.dmgMult, stun: 0.42, knock: c.knock, from: this, kind: 'melee', push: 2 });
+        this.opponent.receiveHit({ dmg: c.dmg, stun: 0.42, knock: c.knock, from: this, kind: 'melee', push: 2 });
       } else this.game.sfx.whiff();
     }
     if (this.stateTime >= c.dur) {
@@ -517,7 +482,6 @@ export class Fighter {
       .addScaledVector(this.fwd, inp.my)
       .addScaledVector(this.right, inp.mx);
     if (d.lengthSq() < 0.02) d.copy(this.fwd);
-    if (this.flying) d.y = inp.held.up ? 0.8 : inp.held.down ? -0.8 : 0;
     this.dashDir = (this.dashDir || new THREE.Vector3()).copy(d.normalize());
     this.dashCd = 0.35;
     this.invuln = 0.18;
@@ -536,7 +500,10 @@ export class Fighter {
     this.vel.set(0, 0, 0);
     this.ki -= KI_VANISH;
     this.invuln = 0.4;
-    this.flying = op.flying || op.pos.y > 0.3;
+    this.jump = null;
+    this.level = op.level;
+    this.pos.y = this.level * STEP;
+    this.grounded = true;
     this.enter('free');
     if (['combo', 'rush', 'blast'].includes(op.state)) op.enter('recover', 0.4);
     g.fx.burst(this.chest, 0xffffff, 20, 6, 0.6, 0.3);
@@ -554,7 +521,7 @@ export class Fighter {
   /** Returns 'miss' | 'guard' | 'hit' | 'ko'. */
   receiveHit({ dmg, stun = 0.35, knock = false, from, kind = 'melee', push = 3 }) {
     const g = this.game;
-    if (this.state === 'ko' || this.state === 'transform' || this.invuln > 0 || g.state !== 'fight') return 'miss';
+    if (this.state === 'ko' || this.invuln > 0 || g.state !== 'fight') return 'miss';
     const dir = tmpC.subVectors(this.chest, from.chest);
     if (dir.lengthSq() < 1e-4) dir.copy(from.fwd);
     dir.normalize();
@@ -582,7 +549,6 @@ export class Fighter {
 
     if (this.hp <= 0) {
       this.hp = 0;
-      this.flying = false;
       this.enter('ko');
       this.vel.copy(dir).multiplyScalar(16);
       this.vel.y = 7;
@@ -592,13 +558,13 @@ export class Fighter {
     if (knock) {
       this.enter('knock');
       this.vel.copy(dir).multiplyScalar(30);
-      if (!this.flying && this.grounded) this.vel.y = 9;
+      if (this.grounded) this.vel.y = 9;
       else this.vel.y += 2;
       g.fx.shockwave(hitPoint, from.auraColor(), 3);
     } else {
       this.enter('hitstun', stun);
       this.vel.copy(dir).multiplyScalar(push);
-      if (!this.flying) this.vel.y = Math.max(this.vel.y, 0);
+      this.vel.y = Math.max(this.vel.y, 0);
       this.setPose(this.hitCounter % 2 ? 'hit' : 'hit2');
     }
     return 'hit';
@@ -606,56 +572,54 @@ export class Fighter {
 
   // ------------------------------------------------------------ physics
 
-  integrate(dt, H) {
+  integrate(dt) {
     const g = this.game;
-    const arena = g.arena;
-    const gravityOn = !this.flying && this.state !== 'rush' && this.state !== 'dash';
-    if (gravityOn) this.vel.y -= 26 * dt;
-    this.pos.addScaledVector(this.vel, dt);
-
-    // Rock pillars: push out from the sides, stand on the tops.
-    let groundY = arena.groundHeight(this.pos.x, this.pos.z);
-    for (const o of arena.obstacles) {
-      const dx = this.pos.x - o.x, dz = this.pos.z - o.z;
-      const d = Math.hypot(dx, dz);
-      if (this.pos.y >= o.h - 0.6) {
-        if (d < o.r * 0.9) groundY = Math.max(groundY, o.h);
-      } else if (d < o.r + 0.45) {
-        const push = (o.r + 0.45 - d) / (d || 1);
-        this.pos.x += dx * push; this.pos.z += dz * push;
-        if (this.state === 'knock' && this.vel.length() > 12) {
-          g.fx.dust(this.pos, 1); g.shake(0.35); g.sfx.hit(true);
-          this.vel.multiplyScalar(-0.2);
+    this.pos.x += this.vel.x * dt;
+    this.pos.z += this.vel.z * dt;
+    if (this.jump) {
+      const jump = this.jump;
+      jump.elapsed += dt;
+      const t = Math.min(1, jump.elapsed / .55);
+      // A parabolic arc peaks just beyond the upper deck, then settles on it.
+      this.pos.y = STEP * (this.level + (jump.target - this.level) * t) + 10 * t * (1-t);
+      if (t === 1) {
+        this.level = jump.target;
+        this.jump = null;
+        this.grounded = true;
+        this.vel.y = 0;
+        g.fx.shockwave(this.pos, this.auraColor(), 2.5);
+        if (this.state === 'jump') {
+          this.enter('free');
+          if ((jump.chase || jump.attack) && g.state === 'fight')
+            this.updateFree(dt, {pressed:{attack:true}, held:{}, mx:0, my:0});
         }
       }
-    }
-
-    if (this.pos.y <= groundY) {
-      if (this.state === 'knock' && this.vel.y < -8) {
-        this.vel.y = -this.vel.y * 0.35;
-        g.fx.dust(this.pos, 1.2);
-        g.shake(0.3);
-      } else if (this.vel.y < 0) this.vel.y = 0;
-      this.pos.y = groundY;
-      this.grounded = true;
-      if (this.flying && (this.vel.y <= 0.5 && !H.up)) this.flying = false;
     } else {
-      this.grounded = this.pos.y - groundY < 0.02;
+      const floor = this.level * STEP;
+      this.vel.y -= 26 * dt;
+      this.pos.y += this.vel.y * dt;
+      this.grounded = this.pos.y <= floor;
+      if (this.grounded) {
+        if (this.state === 'knock' && this.vel.y < -8) {
+          g.fx.dust(this.pos, 1.2);
+          g.shake(.3);
+        }
+        this.pos.y = floor;
+        this.vel.y = 0;
+      }
     }
-
-    // Arena bounds
-    const R = 175, hr = Math.hypot(this.pos.x, this.pos.z);
-    if (hr > R) { this.pos.x *= R / hr; this.pos.z *= R / hr; }
-    if (this.pos.y > 110) { this.pos.y = 110; this.vel.y = Math.min(0, this.vel.y); }
 
     // Don't overlap the opponent
     const op = this.opponent;
     const sep = tmpB.subVectors(this.pos, op.pos);
+    sep.y = 0;
     const sd = sep.length();
-    if (sd < 0.85 && this.state !== 'ko' && op.state !== 'ko') {
+    if (Math.abs(this.pos.y - op.pos.y) < 1.8 && sd < 0.85 && this.state !== 'ko' && op.state !== 'ko') {
       if (sd < 1e-3) sep.copy(this.right); else sep.divideScalar(sd);
       this.pos.addScaledVector(sep, (0.85 - sd) * 0.5);
     }
+    this.pos.x = clamp(this.pos.x, -LIMIT, LIMIT);
+    this.pos.z = clamp(this.pos.z, -LIMIT, LIMIT);
   }
 
   // ------------------------------------------------------------ visuals
@@ -706,8 +670,8 @@ export class Fighter {
 
   updateAura(dt) {
     const g = this.game;
-    const powering = ['charge', 'transform', 'beamCharge'].includes(this.state);
-    const target = powering ? 1 : this.level > 0 ? 0.32 : (this.state === 'rush' || this.state === 'dash') ? 0.25 : 0;
+    const powering = ['charge', 'beamCharge'].includes(this.state);
+    const target = powering ? 1 : (this.state === 'rush' || this.state === 'dash') ? 0.25 : 0;
     this.auraLevel += (target - this.auraLevel) * (1 - Math.exp(-6 * dt));
     const a = this.auraLevel;
     this.auraMat.uniforms.time.value = this.animTime;
@@ -723,13 +687,6 @@ export class Fighter {
       const ang = Math.random() * Math.PI * 2, r = 0.25 + Math.random() * 0.4;
       g.fx.particles.spawn(p.x + Math.cos(ang) * r, p.y + Math.random() * 1.7, p.z + Math.sin(ang) * r,
         rnd(0.4), 2.5 + Math.random() * 3, rnd(0.4), color, (powering ? 0.35 : 0.22) + Math.random() * 0.3, 0.45);
-    }
-    // Ascended II+ : crackling sparks
-    if (this.level >= 2 && Math.random() < 0.35) {
-      for (let i = 0; i < 4; i++) {
-        g.fx.particles.spawn(p.x + rnd(0.5), p.y + 0.3 + Math.random() * 1.5, p.z + rnd(0.5),
-          rnd(9), rnd(9), rnd(9), i % 2 ? 0xffffff : 0x9fe8ff, 0.18, 0.12);
-      }
     }
     if (powering && this.grounded && Math.random() < 0.25) {
       const ang = Math.random() * Math.PI * 2;

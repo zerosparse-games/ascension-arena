@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { Fighter, PALETTES, LEVEL_NAMES } from './fighter.js';
+import { Fighter, PALETTES } from './fighter.js';
 import { Effects, KiBlast, Beam } from './effects.js';
 import { Input, NULL_INPUT } from './input.js';
 import { AI } from './ai.js';
-import { buildArena } from './arena.js';
+import { buildArena, LAYERS } from './arena.js';
 import { Sfx } from './sfx.js';
 
 const params = new URLSearchParams(location.search);
@@ -230,20 +230,6 @@ class Game {
     setTimeout(() => $('result').classList.add('open'), 900);
   }
 
-  onLevelChange(f, up) {
-    const c = f.auraColor();
-    if (up) {
-      this.fx.shockwave(tmp.copy(f.chest), c, 10);
-      if (f.grounded) this.fx.dust(f.pos, 2);
-      this.shake(0.7);
-      this.sfx.boom();
-      if (f === this.p1 || this.demo) this.flash(`#${new THREE.Color(c).getHexString()}`, 0.55);
-      if (!this.demo) this.banner(f === this.p1 ? LEVEL_NAMES[f.level] : `RIVAL: ${LEVEL_NAMES[f.level]}`, 'ascend', 1.4);
-    } else if (f === this.p1 && !this.demo) {
-      this.toast(`Ki depleted – back to ${LEVEL_NAMES[f.level]}`);
-    }
-  }
-
   onVanish(f) {
     if (f === this.p1 && !this.demo) this.toast('VANISH!');
   }
@@ -273,6 +259,7 @@ class Game {
     this.stateT += rdt;
 
     const fighting = this.state === 'fight';
+    if (fighting && dt === 0) { this.renderer.render(this.scene, this.camera); return; }
     const in1 = fighting ? (this.demo ? this.ctrl1.snapshot(dt) : this.input.snapshot()) : (this.input.snapshot(), NULL_INPUT);
     const in2 = fighting ? this.ctrl2.snapshot(dt) : NULL_INPUT;
 
@@ -322,7 +309,7 @@ class Game {
     }
 
     this.updateCamera(rdt);
-    this.arena.update(rdt, this.p1.pos);
+    this.arena.update(rdt, this.p1, this.p2);
     this.updateHud(rdt);
     this.renderer.render(this.scene, this.camera);
   }
@@ -334,12 +321,12 @@ class Game {
     const right = me.right;
     const dist = a.distanceTo(b);
     const dy = b.y - a.y;
-    const back = 5.6 + Math.min(dist, 30) * 0.05;
+    const back = 4.4 + Math.min(dist, 30) * .035 + Math.abs(dy) * .65;
     const want = new THREE.Vector3()
       .copy(a)
       .addScaledVector(fwd, -back)
-      .addScaledVector(right, 1.7);
-    want.y += 1.15 - THREE.MathUtils.clamp(dy * 0.12, -2.2, 2.2);
+      .addScaledVector(right, 2.35 + Math.abs(dy) * .3);
+    want.y += 1.35 - THREE.MathUtils.clamp(dy * .22, -1, 3);
     if (this.demo) {
       // Slow orbit in the menu background
       const t = performance.now() * 0.00012;
@@ -348,8 +335,8 @@ class Game {
       this.camLookTarget = mid;
     }
     want.y = Math.max(want.y, this.arena.groundHeight(want.x, want.z) + 0.5);
-    this.camera.position.lerp(want, 1 - Math.exp(-7 * dt));
-    const look = this.demo ? this.camLookTarget : a.clone().add(tmp2.subVectors(b, a).normalize().multiplyScalar(Math.min(dist, 8)));
+    this.camera.position.lerp(want, 1 - Math.exp(-10 * dt));
+    const look = this.demo ? this.camLookTarget : a.clone().lerp(b, .5);
     this.camLook.lerp(look, 1 - Math.exp(-10 * dt));
     this.camera.lookAt(this.camLook);
     if (this.shakeAmt > 0.001) {
@@ -380,15 +367,16 @@ class Game {
       const lvl = $(`${k}-lvl`);
       if (lvl.dataset.l !== String(f.level)) {
         lvl.dataset.l = f.level;
-        lvl.textContent = LEVEL_NAMES[f.level];
-        lvl.style.color = f.level ? `#${new THREE.Color(f.palette.aura[f.level]).getHexString()}` : '';
+        lvl.textContent = LAYERS[f.level];
+        lvl.style.color = ['', '#8ae9ff', '#ffda78', '#decaff'][f.level];
       }
-      $(`${k}-ki`).classList.toggle('ready', f.ki >= 50);
+      $(`${k}-ki`).classList.toggle('ready', f.ki >= 40);
     }
     $('timer').textContent = Math.ceil(this.timer);
     $('p1-alt').textContent = `ALT ${Math.round(this.p1.pos.y)}m · ${Math.round(this.p1.dist ?? 0)}m`;
     const kiOk = this.p1.ki;
-    $('controls').querySelector('.b-transform').classList.toggle('ready', kiOk >= 50 && this.p1.level < 3);
+    document.querySelector('.b-up').disabled = !!this.p1.jump || this.p1.level === LAYERS.length - 1;
+    document.querySelector('.b-down').disabled = !!this.p1.jump || this.p1.level === 0;
     $('controls').querySelector('.b-super').classList.toggle('ready', kiOk >= 40);
   }
 }

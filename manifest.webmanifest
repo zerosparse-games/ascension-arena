@@ -1,7 +1,7 @@
 {
   "name": "Ascension Arena",
   "short_name": "Ascension",
-  "description": "3D arena fighter with flight and ascension levels",
+  "description": "3D arena fighter with layer jumps and lock-on combat",
   "start_url": "./",
   "display": "fullscreen",
   "orientation": "landscape",

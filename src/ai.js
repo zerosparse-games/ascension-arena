@@ -1,9 +1,9 @@
 // CPU opponent. Produces the same input snapshots as the player's controls.
 
 const DIFFICULTY = {
-  easy:   { react: 0.45, vanish: 0.08, block: 0.15, dodge: 0.1,  aggro: 0.45, comboKeep: 0.35, blastGap: 0.7,  maxLevel: 1, superChance: 0.15 },
-  normal: { react: 0.28, vanish: 0.3,  block: 0.35, dodge: 0.35, aggro: 0.6,  comboKeep: 0.7,  blastGap: 0.45, maxLevel: 2, superChance: 0.3 },
-  hard:   { react: 0.14, vanish: 0.55, block: 0.6,  dodge: 0.6,  aggro: 0.75, comboKeep: 0.95, blastGap: 0.3,  maxLevel: 3, superChance: 0.45 },
+  easy:   { react: 0.45, vanish: 0.08, block: 0.15, dodge: 0.1,  aggro: 0.45, comboKeep: 0.35, blastGap: 0.7,  superChance: 0.15 },
+  normal: { react: 0.28, vanish: 0.3,  block: 0.35, dodge: 0.35, aggro: 0.6,  comboKeep: 0.7,  blastGap: 0.45, superChance: 0.3 },
+  hard:   { react: 0.14, vanish: 0.55, block: 0.6,  dodge: 0.6,  aggro: 0.75, comboKeep: 0.95, blastGap: 0.3,  superChance: 0.45 },
 };
 
 export class AI {
@@ -52,8 +52,17 @@ export class AI {
     // Side-step beams
     if ((op.state === 'beamCharge' || op.state === 'beam') && me.state === 'free' && this.dodgeCd <= 0) {
       this.dodgeCd = 0.5;
-      if (Math.random() < P.dodge) { out.mx = this.strafe; out.held.up = Math.random() < 0.5; out.pressed.dash = true; return out; }
+      if (Math.random() < P.dodge) { out.mx = this.strafe; out.pressed.dash = true; return out; }
     }
+
+    if (me.level !== op.level && !op.jump && !me.jump) {
+      this.followTime = (this.followTime || 0) + dt;
+      if (this.followTime >= P.react && (me.state === 'free' || me.state === 'charge')) {
+        out.pressed[op.level > me.level ? 'up' : 'down'] = true;
+        this.followTime = 0;
+        return out;
+      }
+    } else this.followTime = 0;
 
     if (this.planT <= 0) this.choosePlan(d);
 
@@ -80,10 +89,6 @@ export class AI {
         if (d < 9 || me.ki >= 95) this.planT = 0;
         else out.held.charge = true;
         break;
-      case 'transform':
-        out.pressed.transform = true;
-        this.planT = 0;
-        break;
       case 'super':
         out.pressed.super = true;
         this.planT = 0;
@@ -93,20 +98,13 @@ export class AI {
     // Keep the combo going
     if (me.state === 'combo' && Math.random() < P.comboKeep * dt * 12) out.pressed.attack = true;
 
-    // Follow the opponent's altitude (everyone can fly)
-    const dy = op.pos.y - me.pos.y;
-    if (!out.held.charge) {
-      if (dy > 1.2) out.held.up = true;
-      else if (dy < -1.2 && me.flying) out.held.down = true;
-    }
     return out;
   }
 
   choosePlan(d) {
     const me = this.me, P = this.p, r = Math.random();
     this.strafe = Math.random() < 0.5 ? -1 : 1;
-    if (me.ki >= 50 && me.level < P.maxLevel && d > 6 && r < 0.55) { this.plan = 'transform'; this.planT = 0.3; }
-    else if (me.ki >= 40 && d > 6 && d < 70 && r < P.superChance) { this.plan = 'super'; this.planT = 0.3; }
+    if (me.ki >= 40 && d > 6 && d < 70 && r < P.superChance) { this.plan = 'super'; this.planT = 0.3; }
     else if (me.ki < 25 && d > 14 && r < 0.6) { this.plan = 'charge'; this.planT = 1 + Math.random(); }
     else if (d > 10) { this.plan = Math.random() < P.aggro ? 'approach' : 'zone'; this.planT = 1.2 + Math.random(); }
     else { this.plan = Math.random() < P.aggro ? 'combo' : 'circle'; this.planT = 0.8 + Math.random() * 0.8; }

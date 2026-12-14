@@ -1,20 +1,17 @@
 # Ascension Arena
 
-A free 3D arena fighting game for **mobile browsers**, inspired by flashy, flight-heavy anime arena fighters.
-Two "body-kun" style mannequins fight across a canyon arena. They fly, rush each other down, trade ki blasts, vanish out of combos and **ascend through power levels**.
+A free 3D arena fighting game for **mobile browsers**. Two mannequin fighters face off on a bare studded baseplate with three transparent fighting layers above it.
 
 **▶ Play: https://ty-robb.github.io/ascension-arena/** (best in landscape, and you can add it to your home screen for fullscreen)
 
-![Ascending on mobile](docs/mobile-ascend.png)
+![Baseplate on mobile](docs/baseplate.png)
 
-| Knockback | Super beam |
-|---|---|
-| ![Knockback](docs/knockback.png) | ![Beam](docs/beam.png) |
+![First air layer](docs/mobile-ascend.png)
 
 ## Features
 
-- **Free flight**: take off at any time, fight at any altitude, land on top of the rock mesas.
-- **Ascension levels**: charge ki, then ASCEND through *Ascended I → II → III*. Each level is faster and hits harder, and gives you a new aura colour, glowing seam lines and crackling sparks. Ascended forms slowly drain ki. Run dry and you drop a level.
+- Tap **ASCEND** or **DROP** once to jump between floors at 0, 6, 12 and 18 metres. Each landing gives you solid footing. There is no ki cost, stat boost or time limit on a layer.
+- Move during a jump and tap **ATK** to chase on landing. The CPU can follow you, and ranged attacks cross layers.
 - **Lock-on combat**: a 5-hit melee string with a launcher finisher. Attacking from range auto-rushes the opponent.
 - **Ki blasts** (homing), a **super beam** (40 ki), **guard**, **dash** with i-frames, and **vanish** (dash while being hit, 25 ki) to teleport behind your attacker.
 - **CPU opponent** on Easy, Normal or Hard. Matches are best of 3 rounds with a 99-second timer.
@@ -26,13 +23,12 @@ Two "body-kun" style mannequins fight across a canyon arena. They fly, rush each
 | Action | Touch | Keyboard |
 |---|---|---|
 | Move (relative to the opponent) | Left stick | W A S D |
-| Fly up / down | ▲ / ▼ | Space / C |
+| Jump up / down one layer | ASCEND / DROP | Space / C |
 | Melee combo (rushes in if far) | ATK ×5 | J |
 | Ki blast | KI | K |
 | Dash · **Vanish** while hit (25 ki) | DASH | L / Shift |
 | Guard (hold) | GUARD | H |
 | Charge ki (hold) | CHARGE | U |
-| Ascend a level (50 ki) | ASCEND | O |
 | Super beam (40 ki) | SUPER | I |
 | Pause | II | Esc |
 
@@ -70,12 +66,12 @@ node tools/generate-bbmodel.mjs
 index.html              page, HUD, touch controls, menus
 css/style.css           UI styling (mobile first, safe-area aware)
 src/main.js             game loop, camera, rounds, HUD
-src/fighter.js          mannequin builder, fighter state machine, combat, flight, ascension
+src/fighter.js          mannequin builder, fighter state machine, combat, layer jumps
 src/poses.js            procedural animation poses (shared with the Blockbench exporter)
 src/rig.js              bone hierarchy and body proportions (shared with the Blockbench exporter)
 src/effects.js          particles, ki blasts, beams, shockwaves
 src/ai.js               CPU opponent
-src/arena.js            terrain, rock mesas, sky, lighting
+src/arena.js            baseplate, air layers, lighting
 src/input.js            joystick, buttons, keyboard
 src/sfx.js              synthesized sound effects
 tools/generate-bbmodel.mjs  writes models/mannequin.bbmodel

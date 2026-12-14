@@ -1,13 +1,13 @@
 // Touch (virtual joystick + buttons) and keyboard input.
-// Produces snapshots: { mx, my, held: {up, down, guard, charge}, pressed: {attack, blast, dash, transform, super} }
+// Produces snapshots: { mx, my, held: {guard, charge}, pressed: {attack, blast, dash, up, down, super} }
 //   my = +1 means "toward the opponent" (lock-on movement), mx = +1 strafes right.
 
 const KEYMAP = {
   KeyJ: 'attack', KeyK: 'blast', KeyL: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash',
-  KeyH: 'guard', KeyU: 'charge', KeyO: 'transform', KeyI: 'super',
+  KeyH: 'guard', KeyU: 'charge', KeyO: 'up', KeyI: 'super',
   Space: 'up', KeyC: 'down', KeyE: 'up', KeyQ: 'down',
 };
-const HOLD = new Set(['up', 'down', 'guard', 'charge']);
+const HOLD = new Set(['guard', 'charge']);
 
 export const NULL_INPUT = Object.freeze({ mx: 0, my: 0, held: {}, pressed: {} });
 

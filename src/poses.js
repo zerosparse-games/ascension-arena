@@ -54,6 +54,13 @@ const blastR = () => ({
 });
 
 export const POSES = {
+  jump: () => ({
+    hips: [.13, -.2, 0], chest: [-.16, .22, 0], head: [-.14, 0, 0],
+    thigh_l: [-1.25, 0, .18], shin_l: [1.32, 0, 0], foot_l: [.24, 0, 0],
+    thigh_r: [.23, 0, -.1], shin_r: [.54, 0, 0], foot_r: [.48, 0, 0],
+    upper_arm_r: [-1.35, 0, -.4], forearm_r: [-1.25, 0, 0],
+    upper_arm_l: [.65, 0, .4], forearm_l: [-.55, 0, 0],
+  }),
   idle: (t) => ({
     hipsY: -0.05 + S(t * 2.4) * 0.012,
     hips: [0, 0.35, 0], spine: [0.05, -0.15, 0], chest: [0.08 + S(t * 2.4) * 0.025, -0.2, 0], head: [-0.1, 0, 0],
