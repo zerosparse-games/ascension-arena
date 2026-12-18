@@ -1,0 +1,19 @@
+{
+  "zss": "0.1",
+  "game": "ascension-arena",
+  "source": { "repo": "https://github.com/Ty-Robb/ascension-arena", "commit": "c766a8d", "license": "MIT", "author": "Ty-Robb" },
+  "assets": [
+    { "path": "assets/icon.svg", "kind": "icon", "style": ["flat"], "bytes": null, "license": "MIT", "reusable": false, "note": "Game logo; game-specific" },
+    { "path": "models/mannequin.bbmodel", "kind": "model", "style": ["low_poly", "mannequin"], "license": "MIT", "reusable": true, "note": "Humanoid rig with one group per bone and every pose as an animation; opens in Blockbench" },
+    { "path": "docs/*.png", "kind": "screenshot", "license": "MIT", "reusable": false, "note": "README pictures; not loaded by the game" }
+  ],
+  "code": [
+    { "path": "src/sfx.js", "kind": "audio_synth", "license": "MIT", "reusable": true, "tags": ["hit", "guard", "whiff", "blast", "dash", "charge", "boom", "beam"], "note": "Sound effects made in code with Web Audio; no audio files" },
+    { "path": "src/rig.js", "kind": "character_rig", "license": "MIT", "reusable": true, "tags": ["humanoid", "procedural", "three.js"] },
+    { "path": "src/poses.js", "kind": "animation", "license": "MIT", "reusable": true, "tags": ["fighting", "procedural_poses", "idle", "punch", "kick", "guard", "fly"] },
+    { "path": "src/effects.js", "kind": "vfx", "license": "MIT", "reusable": true, "tags": ["particles", "projectile", "beam", "shockwave", "three.js"] },
+    { "path": "src/input.js", "kind": "input", "license": "MIT", "reusable": true, "tags": ["floating_joystick", "touch_buttons", "keyboard"] },
+    { "path": "src/ai.js", "kind": "ai", "license": "MIT", "reusable": true, "tags": ["fighting_cpu", "difficulty_levels"] },
+    { "path": "src/arena.js", "kind": "level", "license": "MIT", "reusable": false, "tags": ["studded_baseplate", "layers"] }
+  ]
+}

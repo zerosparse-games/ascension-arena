@@ -1,0 +1,33 @@
+{
+  "zss": "0.1",
+  "id": "ascension-arena",
+  "title": "Ascension Arena",
+  "goal": "Win 2 rounds before the CPU does. Jump between 4 floors, combo, and fire energy beams.",
+  "orientation": "landscape",
+  "accent": "#ffc61a",
+  "autostart": 5,
+  "autorestart": 6,
+  "objective": { "grade": "A", "kind": "best_of_3", "run_seconds": [60, 300] },
+  "score": { "mode": "streak", "label": "Win streak" },
+  "options": {
+    "name": "difficulty",
+    "label": "CPU",
+    "default": "normal",
+    "choices": [["easy", "Easy"], ["normal", "Normal"], ["hard", "Hard"]]
+  },
+  "controls": [
+    { "role": "move",   "label": "Move",                 "keys": "W A S D / arrows", "touch": "Left stick" },
+    { "role": "A",      "label": "Melee combo",          "keys": "J",                "touch": "ATK" },
+    { "role": "X",      "label": "Ki blast",             "keys": "K",                "touch": "KI" },
+    { "role": "B",      "label": "Dash · vanish when hit", "keys": "L / Shift",      "touch": "DASH" },
+    { "role": "Y",      "label": "Super beam (40 ki)",   "keys": "I",                "touch": "SUPER" },
+    { "role": "LB",     "label": "Guard (hold)",         "keys": "H",                "touch": "GUARD" },
+    { "role": "RB",     "label": "Charge ki (hold)",     "keys": "U",                "touch": "CHARGE" },
+    { "role": "up",     "label": "Up one floor",         "keys": "Space",            "touch": "ASCEND" },
+    { "role": "down",   "label": "Down one floor",       "keys": "C",                "touch": "DROP" }
+  ],
+  "gamepad": {
+    "buttons": { "0": "KeyJ", "1": "KeyL", "2": "KeyK", "3": "KeyI", "4": "KeyH", "5": "KeyU", "6": "KeyC", "7": "Space" }
+  },
+  "assets": "assets.json"
+}

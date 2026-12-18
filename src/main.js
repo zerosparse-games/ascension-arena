@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Fighter, PALETTES } from './fighter.js';
 import { Effects, KiBlast, Beam } from './effects.js';
 import { Input, NULL_INPUT } from './input.js';
@@ -27,6 +26,8 @@ async function loadTemplate() {
       path = cfg.fighterModel;
     }
     if (!path) return null;
+    // Loaded only when a custom model is set, so the default game skips this download.
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
     const gltf = await new GLTFLoader().loadAsync(path);
     console.info(`[game] using fighter model ${path}`);
     return gltf.scene;
@@ -79,6 +80,7 @@ class Game {
     this.clock = new THREE.Clock();
     this.renderer.setAnimationLoop(() => this.frame());
     document.body.classList.add('ready');
+    if (window.ZS) this.bindZs();
     if (params.has('autostart')) this.startMatch({ demo: params.get('autostart') === 'demo', difficulty: params.get('difficulty') || 'normal' });
   }
 
@@ -117,6 +119,21 @@ class Game {
       if (document.hidden && !this.demo && this.state !== 'menu') this.togglePause(true);
     });
     document.body.classList.toggle('touch', isTouch);
+  }
+
+  // ZeroSparse Standard (zs-kit): its start and game-over screens replace the menu and result panels.
+  bindZs() {
+    ZS.ready({
+      start: (o) => {
+        if (o.gesture) { this.sfx.unlock(); this.requestFullscreen(); }
+        this.startMatch({ difficulty: o.difficulty || 'normal' });
+      },
+      restart: () => this.startMatch({ difficulty: this.difficulty }),
+      menu: () => this.showMenu(),
+      pause: (force) => { if (!this.demo) this.togglePause(force); },
+      mute: (on) => { this.sfx.muted = on; },
+      unlock: () => this.sfx.unlock(),
+    });
   }
 
   requestFullscreen() {
@@ -175,7 +192,7 @@ class Game {
     this.paused = false;
     $('pause').classList.remove('open');
     $('result').classList.remove('open');
-    $('menu').classList.toggle('open', demo);
+    $('menu').classList.toggle('open', demo && !window.ZS);
     $('hud').classList.toggle('hidden', demo);
     $('controls').classList.toggle('hidden', demo || !isTouch);
     this.ctrl1 = demo ? new AI(this.p1, 'normal') : this.input;
@@ -227,6 +244,11 @@ class Game {
     $('result-title').textContent = won ? 'VICTORY' : 'DEFEAT';
     $('result-title').className = won ? 'win' : 'lose';
     $('result-sub').textContent = `${this.wins[0]} – ${this.wins[1]} vs ${this.difficulty.toUpperCase()} CPU`;
+    if (window.ZS) {
+      const sub = $('result-sub').textContent;
+      setTimeout(() => ZS.runEnd({ won, title: won ? 'VICTORY' : 'DEFEAT', sub }), 900);
+      return;
+    }
     setTimeout(() => $('result').classList.add('open'), 900);
   }
 
