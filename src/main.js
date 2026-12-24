@@ -80,8 +80,41 @@ class Game {
     this.clock = new THREE.Clock();
     this.renderer.setAnimationLoop(() => this.frame());
     document.body.classList.add('ready');
+    if (!lowSpec) this.addBloom().catch((e) => console.warn('[game] no bloom', e));
     if (window.ZS) this.bindZs();
     if (params.has('autostart')) this.startMatch({ demo: params.get('autostart') === 'demo', difficulty: params.get('difficulty') || 'normal' });
+  }
+
+  /** Neon glow for computers. The game already looks right without it, so phones and slow machines skip it. */
+  async addBloom() {
+    const at = 'three/addons/postprocessing/';
+    const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all(
+      ['EffectComposer', 'RenderPass', 'UnrealBloomPass', 'OutputPass'].map((n) => import(`${at}${n}.js`)));
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: 4 });
+    const composer = new EffectComposer(this.renderer, target);
+    composer.setPixelRatio(this.renderer.getPixelRatio());
+    composer.setSize(innerWidth, innerHeight);
+    composer.addPass(new RenderPass(this.scene, this.camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.38, 0.5, 0.55));
+    composer.addPass(new OutputPass());
+    this.composer = composer;
+    this.slow = { frames: 0, time: 0 };
+  }
+
+  draw(rdt) {
+    if (!this.composer) return this.renderer.render(this.scene, this.camera);
+    this.composer.render(rdt);
+    // Turn the glow off if this computer can't keep up (under 40 frames a second for 3 seconds)
+    const s = this.slow;
+    s.frames++; s.time += rdt;
+    if (s.time < 3) return;
+    if (s.frames / s.time < 40 && !params.has('bloom')) {
+      this.composer.dispose();
+      this.composer = null;
+      console.info('[game] glow turned off to keep the game smooth');
+    }
+    s.frames = s.time = 0;
   }
 
   resize() {
@@ -90,6 +123,7 @@ class Game {
     this.camera.aspect = w / h;
     this.camera.fov = w / h < 1 ? 78 : 62;
     this.camera.updateProjectionMatrix();
+    this.composer?.setSize(w, h);
     this.fx.particles.setViewportHeight(h * this.renderer.getPixelRatio());
     const s = Math.min(1.15, Math.max(0.65, Math.min(h / 420, w / 760)));
     document.documentElement.style.setProperty('--ui', s.toFixed(3));
@@ -275,13 +309,13 @@ class Game {
 
   frame() {
     const rdt = Math.min(this.clock.getDelta(), 1 / 20);
-    if (this.paused) { this.renderer.render(this.scene, this.camera); return; }
+    if (this.paused) { this.draw(rdt); return; }
     let dt = rdt * this.timeScale;
     if (this.hitstopT > 0) { this.hitstopT -= rdt; dt = 0; }
     this.stateT += rdt;
 
     const fighting = this.state === 'fight';
-    if (fighting && dt === 0) { this.renderer.render(this.scene, this.camera); return; }
+    if (fighting && dt === 0) { this.draw(rdt); return; }
     const in1 = fighting ? (this.demo ? this.ctrl1.snapshot(dt) : this.input.snapshot()) : (this.input.snapshot(), NULL_INPUT);
     const in2 = fighting ? this.ctrl2.snapshot(dt) : NULL_INPUT;
 
@@ -333,7 +367,7 @@ class Game {
     this.updateCamera(rdt);
     this.arena.update(rdt, this.p1, this.p2);
     this.updateHud(rdt);
-    this.renderer.render(this.scene, this.camera);
+    this.draw(rdt);
   }
 
   updateCamera(dt) {

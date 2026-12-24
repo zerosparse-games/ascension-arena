@@ -15,7 +15,7 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
-  margin: 0; height: 100%; overflow: hidden; background: #0b1020; color: var(--text);
+  margin: 0; height: 100%; overflow: hidden; background: #02060f; color: var(--text);
   font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   touch-action: none; overscroll-behavior: none;
@@ -26,7 +26,7 @@ button { font: inherit; color: inherit; }
 
 #loading {
   position: fixed; inset: 0; display: grid; place-items: center; font-size: 18px; letter-spacing: 3px;
-  background: #0b1020; z-index: 50; transition: opacity .4s;
+  background: #02060f; z-index: 50; transition: opacity .4s;
 }
 body.ready #loading { opacity: 0; pointer-events: none; }
 
@@ -137,11 +137,11 @@ body:not(.demo) #hud:not(.hidden) ~ #pause-btn { display: block; }
 /* ---------------------------------------------------------------- overlays */
 .overlay {
   position: fixed; inset: 0; z-index: 20; display: none; place-items: center;
-  background: radial-gradient(ellipse at center, #0b102055, #0b1020cc);
+  background: radial-gradient(ellipse at center, #02060f55, #02060fcc);
   padding: calc(12px + var(--st)) calc(12px + var(--sr)) calc(12px + var(--sb)) calc(12px + var(--sl));
 }
 .overlay.open { display: grid; }
-#menu { background: linear-gradient(90deg, #0b1020ee 0%, #0b102099 45%, #0b102000 75%); place-items: center start; }
+#menu { background: linear-gradient(90deg, #02060fee 0%, #02060f99 45%, #02060f00 75%); place-items: center start; }
 .panel {
   background: var(--panel); border: 1px solid #ffffff22; border-radius: 16px; padding: 20px 26px;
   max-width: min(560px, 100%); max-height: 100%; overflow: auto; text-align: center;
@@ -172,7 +172,7 @@ h2.win { color: var(--gold); } h2.lose { color: #ff5a3a; }
 
 #rotate-hint {
   position: fixed; inset: 0; z-index: 40; display: none; place-items: center; align-content: center; gap: 10px;
-  background: #0b1020f2; font-size: 16px; letter-spacing: 1px; text-align: center;
+  background: #02060ff2; font-size: 16px; letter-spacing: 1px; text-align: center;
 }
 #rotate-hint div { font-size: 54px; animation: spin 2s ease-in-out infinite; }
 #rotate-hint.show { display: grid; }

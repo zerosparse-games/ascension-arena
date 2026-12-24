@@ -4,7 +4,7 @@
   "title": "Ascension Arena",
   "goal": "Win 2 rounds before the CPU does. Jump between 4 floors, combo, and fire energy beams.",
   "orientation": "landscape",
-  "accent": "#ffc61a",
+  "accent": "#28e6ff",
   "autostart": 5,
   "autorestart": 6,
   "objective": { "grade": "A", "kind": "best_of_3", "run_seconds": [60, 300] },

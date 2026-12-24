@@ -8,12 +8,12 @@ import { LAYERS, STEP, LIMIT } from './arena.js';
 
 export const PALETTES = {
   hero: {
-    body: 0xd8d8da, line: 0x141414, tint: 0xffffff,
-    aura: [0xcfe8ff, 0xffc61a, 0xffe14a, 0x3ccfff],
+    body: 0x8fb0c8, glow: 0x0a2a3c, line: 0x28e6ff, tint: 0xffffff,
+    aura: [0x4fd8ff, 0x28e6ff, 0x7ad0ff, 0x8fb4ff],
   },
   rival: {
-    body: 0x3c3e46, line: 0x8a1414, tint: 0x4a4d55,
-    aura: [0xffa0a0, 0xff3b3b, 0xff2a7a, 0xb44cff],
+    body: 0xb8623a, glow: 0x4a1a04, line: 0xff7a1a, tint: 0x4a4d55,
+    aura: [0xff9a4a, 0xff7a1a, 0xff5a2a, 0xff4a6a],
   },
 };
 
@@ -40,7 +40,7 @@ const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // ---------------------------------------------------------------- model building
 
-const T = 0.0065; // seam line thickness
+const T = 0.009; // seam line thickness
 
 function ellipseGeo(a, b, plane) {
   const pts = [];
@@ -120,6 +120,9 @@ function addPart(joint, part, bodyMat, lineMat) {
       seam(ellipseGeo(rx, ry, 'xy'), cx, cy, cz);
       const h = 0.05, f = Math.sqrt(1 - h * h);
       seam(ellipseGeo(rx * f, rz * f, 'xz'), cx, cy + h * ry, cz);
+      // glowing visor across the front of the helmet
+      const visor = seam(new THREE.SphereGeometry(1, 24, 6, Math.PI * 0.2, Math.PI * 0.6, Math.PI * 0.4, Math.PI * 0.1), cx, cy, cz);
+      visor.scale.set(rx * 1.05, ry * 1.05, rz * 1.05);
       break;
     }
     case 'hand': {
@@ -140,8 +143,8 @@ function addPart(joint, part, bodyMat, lineMat) {
 
 /** Build the body-kun style mannequin out of primitives. */
 export function buildMannequin(palette) {
-  const bodyMat = new THREE.MeshStandardMaterial({ color: palette.body, roughness: 0.5, metalness: 0.05 });
-  const lineMat = new THREE.MeshStandardMaterial({ color: palette.line, roughness: 0.35, emissive: 0x000000 });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: palette.body, roughness: 0.45, metalness: 0.1, emissive: palette.glow });
+  const lineMat = new THREE.MeshBasicMaterial({ color: palette.line, toneMapped: false }); // glowing suit lines
   const root = new THREE.Group();
   const joints = {};
   for (const j of JOINTS) {
@@ -196,7 +199,7 @@ const auraFrag = /* glsl */`
   uniform vec3 color; uniform float opacity;
   varying vec3 vN; varying vec3 vV; varying float vY;
   void main() {
-    float f = pow(1.0 - abs(dot(vN, vV)), 1.6);
+    float f = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 1.6);
     float a = f * opacity * (0.75 + 0.25 * smoothstep(-1.0, 1.0, vY));
     gl_FragColor = vec4(color * a * 1.4, 1.0);
   }`;
@@ -394,7 +397,7 @@ export class Fighter {
     const g = this.game;
     if (P.up || P.down) {
       if (this.changeLayer(P.up ? 1 : -1)) return;
-      if (this === g.p1 && this.grounded) g.toast(P.up ? 'Highest layer' : 'Already on baseplate');
+      if (this === g.p1 && this.grounded) g.toast(P.up ? 'Highest layer' : 'Already on the grid');
     }
     if (P.super) {
       if (this.ki >= KI_SUPER) { this.ki -= KI_SUPER; g.sfx.charge(); return this.enter('beamCharge'); }
@@ -690,7 +693,7 @@ export class Fighter {
     }
     if (powering && this.grounded && Math.random() < 0.25) {
       const ang = Math.random() * Math.PI * 2;
-      g.fx.particles.spawn(p.x, p.y + 0.05, p.z, Math.cos(ang) * 6, 0.3, Math.sin(ang) * 6, 0x9a8a70, 0.9, 0.5, 2);
+      g.fx.particles.spawn(p.x, p.y + 0.05, p.z, Math.cos(ang) * 6, 0.3, Math.sin(ang) * 6, 0x5fb8d8, 0.9, 0.5, 2);
     }
   }
 }

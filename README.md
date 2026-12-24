@@ -1,10 +1,10 @@
 # Ascension Arena
 
-A free 3D arena fighting game for **mobile browsers**. Two mannequin fighters face off on a bare studded baseplate with three transparent fighting layers above it.
+A free 3D arena fighting game for **mobile browsers**. Two fighters in glowing suits face off on a neon grid, ringed by giant warriors of light, with three transparent fighting layers above it.
 
 **▶ Play: https://ty-robb.github.io/ascension-arena/** (best in landscape, and you can add it to your home screen for fullscreen)
 
-![Baseplate on mobile](docs/baseplate.png)
+![The neon arena, ringed by giant warriors](docs/neon-arena.jpg)
 
 ![First air layer](docs/mobile-ascend.png)
 
@@ -71,7 +71,8 @@ src/poses.js            procedural animation poses (shared with the Blockbench e
 src/rig.js              bone hierarchy and body proportions (shared with the Blockbench exporter)
 src/effects.js          particles, ki blasts, beams, shockwaves
 src/ai.js               CPU opponent
-src/arena.js            baseplate, air layers, lighting
+src/arena.js            neon arena, air layers, lighting
+src/warriors.js         the giant warriors around the arena, drawn in code
 src/input.js            joystick, buttons, keyboard
 src/sfx.js              synthesized sound effects
 tools/generate-bbmodel.mjs  writes models/mannequin.bbmodel

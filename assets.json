@@ -14,6 +14,7 @@
     { "path": "src/effects.js", "kind": "vfx", "license": "MIT", "reusable": true, "tags": ["particles", "projectile", "beam", "shockwave", "three.js"] },
     { "path": "src/input.js", "kind": "input", "license": "MIT", "reusable": true, "tags": ["floating_joystick", "touch_buttons", "keyboard"] },
     { "path": "src/ai.js", "kind": "ai", "license": "MIT", "reusable": true, "tags": ["fighting_cpu", "difficulty_levels"] },
-    { "path": "src/arena.js", "kind": "level", "license": "MIT", "reusable": false, "tags": ["studded_baseplate", "layers"] }
+    { "path": "src/arena.js", "kind": "level", "license": "MIT", "reusable": false, "tags": ["neon_grid", "layers"] },
+    { "path": "src/warriors.js", "kind": "background", "license": "MIT", "reusable": true, "tags": ["panorama", "warriors", "neon", "procedural"], "note": "Six neon warriors and a skyline drawn on a canvas; no image files" }
   ]
 }

@@ -127,7 +127,7 @@ export class Effects {
       const a = Math.random() * Math.PI * 2;
       const s = 3 + Math.random() * 5 * amount;
       this.particles.spawn(p.x + Math.cos(a) * 0.3, Math.max(0.1, p.y) + 0.1, p.z + Math.sin(a) * 0.3,
-        Math.cos(a) * s, Math.random() * 1.5, Math.sin(a) * s, 0x8a7a64, 1.2 + Math.random(), 0.7, 2.5, 0);
+        Math.cos(a) * s, Math.random() * 1.5, Math.sin(a) * s, 0x5fb8d8, 1.2 + Math.random(), 0.7, 2.5, 0);
     }
   }
 
